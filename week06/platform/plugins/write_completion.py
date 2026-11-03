@@ -13,13 +13,15 @@ from collections import defaultdict, deque
 
 from platform import node_pb2
 from platform.node import Node
-from platform.util import RpcFailed, mode
+from platform.util import RpcFailed, encode_store, mode
 
 from .base import PluginBase
 
 
 class Plugin(PluginBase):
     def __init__(self) -> None:
+        # Replication chooses what travels over the wire. This plugin only
+        # queues those messages and decides how many acknowledgments are enough.
         self._cv = threading.Condition()
         self._pending = defaultdict(deque)
         self._working: set[str] = set()
@@ -71,15 +73,27 @@ class Plugin(PluginBase):
 
         n = len(node.nodes)
         needed = {"ACK_ONE": 1, "ACK_QUORUM": n // 2 + 1, "ACK_ALL": n}[selected]
-        try:
+
+        replication_mode = mode(modes, "replication")
+        if replication_mode:
+            if replication_mode not in {"STATE", "LOG", "LOG_WITH_SNAPSHOT"}:
+                return node_pb2.WriteResponse(
+                    ok=False,
+                    error=f"unknown replication mode {replication_mode}",
+                    owner=owner,
+                )
+            # Keep STATE/LOG/snapshot details in the replication plugin.
             request = node.plugins["replication"].install(node, key, value, modes)
-        except NotImplementedError:
-            if mode(modes, "replication") not in {"", "STATE"}:
-                return node_pb2.WriteResponse(ok=False, error="replication mode unavailable", owner=owner)
+        else:
+            # No replication mode is still a valid write-completion demo.
+            # Send a complete state snapshot because Replicate is now handled
+            # by the replication plugin, even when the mode field is empty.
             node._local_write(key, value)
+            with node.lock:
+                snapshot = encode_store(node.store)
             request = node_pb2.ReplicateRequest(
                 key=key, value=value, kind="STATE", index=node.last_applied,
-                source=node.node_id, modes=modes,
+                source=node.node_id, snapshot_blob=snapshot, modes=modes,
             )
 
         acked = {node.node_id}
@@ -104,7 +118,12 @@ class Plugin(PluginBase):
         self, node: Node, request: node_pb2.ReadRequest, owner: str
     ) -> node_pb2.ReadResponse | None:
         """Read repair: if this node is missing ``key``, pull from a peer and store it."""
-        if request.hop:
+        # A value-only repair cannot reconstruct a missing operation log.
+        # LOG modes use replication.catch_up instead.
+        if request.hop or mode(request.modes, "replication") in {
+            "LOG",
+            "LOG_WITH_SNAPSHOT",
+        }:
             return None
         with node.lock:
             if request.key in node.store:
