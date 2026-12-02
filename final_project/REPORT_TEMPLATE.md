@@ -1,8 +1,13 @@
 # Individual report: use case {{CASE_NUMBER}} — {{CASE_TITLE}}
 
+**Report due: December 16, 2026, at 6:30 p.m.** Submit it on the main branch of your group's repository.
+
 - Student name: [Your name]
 - Group: [Group name]
 - Repository checkout commit: [Commit used for your experiments]
+- Final exam choice: [Choose one: individual presentation or 100-question multiple-choice quiz]
+
+Presentations will be recorded for later evaluation.
 
 > **How to use this template:** Generate your own copy with the `report-template` command in the project README, or copy this file to `final_project/use_case_N.md` and replace `N`, the placeholders, and the bracketed instructions with your own work. Do not edit this shared template. This file is a guide; a table row by itself does not prove a requirement. Add rows and explanations where needed. Submit your own report on your group's main branch.
 
@@ -66,7 +71,7 @@ My case description and exact requirements are in `final_project/use_cases/use_c
 
 ## 5. Experiments and evidence
 
-[Run all 16 schedules with no request protections and the same 16 with your chosen protection chain. A→B means A starts first and remains active when B starts. Include exact commands, configuration files, resource settings, and relative links to complete saved run folders and results in `submission_evidence/use_case_{{CASE_NUMBER}}/`. A row may link to a supporting table with more detail.]
+[Run all 16 schedules with no request protections and the same 16 with your chosen protection chain. A→B means A starts first and remains active when B starts. The lab automatically saves each run or matrix under `submission_evidence/use_case_{{CASE_NUMBER}}/` and prints its folder. Include exact commands, configuration files, resource settings, and relative links to those complete saved folders and results. Do not use `--no-evidence` for work you need to submit. A row may link to a supporting table with more detail.]
 
 | Schedule | Prediction | Without protections: outcome and evidence | With protections: outcome and evidence |
 | --- | --- | --- | --- |

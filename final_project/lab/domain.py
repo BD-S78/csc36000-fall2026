@@ -82,6 +82,8 @@ class Settings:
     producer_acks: str = "all"
     min_in_sync: int = 2
     replay: bool = False
+    # Exploratory runs can use a larger budget, but do not count as assessed work.
+    exploratory: bool = False
 
     def __post_init__(self) -> None:
         if self.seed != FIXED_WORKLOAD_SEED:
@@ -127,6 +129,10 @@ class Job:
     runner: int = 0
     submission: int = 0
     expired: bool = False
+    # The request's place in the shared base numbering (3 per base arrival).
+    # Case 1 spaces `sequence` by 5 for its larger surge; fault selection uses
+    # this value so every case selects the same base requests.
+    input_sequence: int = 0
 
 
 @dataclass

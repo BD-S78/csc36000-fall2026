@@ -127,6 +127,10 @@ class Plugin:
         self.attempts: Counter[tuple[str, str]] = Counter()
         self.blocked: set[tuple[str, int]] = set()
         self.publishing: set[str] = set()
+        # Count logical message identities, not relay attempts. A refused
+        # publication can be retried many times while the broker is down.
+        self.late_candidates = 0
+        self.late_seen: set[str] = set()
         self.generation = 0
         # A transport knows event kinds and registered readers, not the meaning
         # of an AI request. The application chooses what its handlers do.
@@ -260,9 +264,26 @@ class Plugin:
     def _publish(self, event: Event, callback: Callable[[bool], None]) -> None:
         # Delaying arrival does not rewrite occurrence time: students can compare
         # event, append, and processing-time windows using the same input.
-        delay = 8.0 if self.active("late-events") and event.sequence % 3 == 0 else 0.0
+        # The first offer of each distinct identity during this problem counts
+        # once, regardless of sequence numbers. Every third identity is delayed
+        # on that offer only: a refusal and retry must not restart the delay or
+        # make the same logical publication occupy another position. Copies
+        # created by duplicate delivery share the original arrival delay.
+        delay = 0.0
+        if self.active("late-events") and event.event_id not in self.late_seen:
+            self.late_seen.add(event.event_id)
+            self.late_candidates += 1
+            if self.late_candidates % 3 == 0:
+                delay = 8.0
+        def not_stored() -> None:
+            # A delayed attempt that the broker then refuses or loses did not
+            # arrive late; its retry is not delayed again. Count it separately
+            # so delayed_publications means "actually arrived late".
+            if delay:
+                self.counts["delayed_attempts_not_stored"] += 1
         def append() -> None:
             if self.active("broker-outage"):
+                not_stored()
                 if self.s.producer_acks == "0":
                     self.counts["unconfirmed_losses"] += 1
                     self.emit("publication_lost", {**self._context(event), "reason": "broker unavailable; no acknowledgment requested"})
@@ -273,6 +294,7 @@ class Plugin:
                 return
             in_sync = 1 if self.active("replica-lag") else 3
             if self.s.producer_acks == "all" and in_sync < self.s.min_in_sync:
+                not_stored()
                 self.counts["producer_refusals"] += 1
                 callback(False)
                 return
@@ -284,9 +306,13 @@ class Plugin:
                     self.db.execute("INSERT INTO events(partition_id,event_key,appended,body) VALUES (?,?,?,?)",
                                     (partition, key, self.clock.now, self.encode(event)))
             self.counts["published"] += copies
+            if delay:
+                # One late message, even when duplicate delivery stored two copies.
+                self.counts["delayed_publications"] += 1
             self.counts["peak_retained"] = max(self.counts["peak_retained"], self.integer("SELECT COUNT(*) FROM events"))
             self.emit("event_published", {"event_id": event.event_id, "partition": partition,
-                                        "copies": copies, "in_sync": in_sync, "producer_acks": self.s.producer_acks})
+                                        "copies": copies, "in_sync": in_sync, "producer_acks": self.s.producer_acks,
+                                        "arrival_delay": delay})
             callback(True)
         self.clock.after(delay, append)
 
@@ -410,6 +436,20 @@ class Plugin:
         rows = self.rows("SELECT value FROM state WHERE reader=? AND state_key=?", (reader, key))
         return str(rows[0][0]) if rows else None
 
+    @staticmethod
+    def _delivery_key(event_id: str, copy: int) -> str:
+        """Give each delivery a collision-free internal key for any event ID.
+
+        Ordinary first deliveries retain their familiar key. IDs in the reserved
+        namespace are escaped, so even an ID that looks like an internal key
+        cannot overwrite another event's delivery.
+        """
+        prefix = "__delivery_v1__:"
+        encoded = event_id.encode("utf-8").hex()
+        if copy == 1:
+            return prefix + "original:" + encoded if event_id.startswith(prefix) else event_id
+        return prefix + "repeat:" + encoded + ":" + str(copy)
+
     def _put(self, reader: str, key: str, value: str) -> None:
         self.db.execute("INSERT INTO state VALUES (?,?,?) ON CONFLICT(reader,state_key) DO UPDATE SET value=excluded.value",
                         (reader, key, value))
@@ -510,9 +550,19 @@ class Plugin:
             self._put(reader, key, str(int(self._state(reader, key) or "0") + 1))
         elif reader in ("archive", "notifications"):
             # Archives retain the complete envelope. Notifications are simulated
-            # terminal records, never real email or external messages.
-            self._put(reader, event.event_id, self.encode(replace(event, telemetry={})))
+            # terminal records, never real email or external messages. Both
+            # append one record per processed delivery, like an append-only log
+            # or a sender: a repeated delivery becomes a second record unless the
+            # inbox suppresses it. Keying by event_id alone would absorb it.
+            copy = 1
+            key = self._delivery_key(event.event_id, copy)
+            while self._state(reader, key) is not None:
+                copy += 1
+                key = self._delivery_key(event.event_id, copy)
+            self._put(reader, key, self.encode(replace(event, telemetry={})))
             self.counts[reader + "_updates"] += 1
+            if copy > 1:
+                self.counts[reader + "_repeated_records"] += 1
 
     def _retain(self) -> None:
         if self.s.messaging != "STREAM":
@@ -580,8 +630,28 @@ class Plugin:
     def snapshot(self) -> Record:
         state: dict[str, JSON] = {}
         for reader in self.s.event_uses:
-            state[reader] = {str(key): str(value) for key, value in self.rows(
-                "SELECT state_key,value FROM state WHERE reader=? ORDER BY state_key", (reader,))}
+            rows = self.rows("SELECT state_key,value FROM state WHERE reader=? ORDER BY rowid", (reader,))
+            if reader in ("archive", "notifications"):
+                # Preserve readable evidence keys, including the familiar
+                # #delivery-N suffix. Reserve all actual event IDs first so a
+                # literal ID containing that suffix cannot hide a delivery.
+                identities = [self.decode(str(value)).event_id for _, value in rows]
+                reserved = set(identities)
+                displayed: dict[str, JSON] = {}
+                seen: Counter[str] = Counter()
+                for (_, value), event_id in zip(rows, identities):
+                    seen[event_id] += 1
+                    key = event_id
+                    if seen[event_id] > 1:
+                        suffix = seen[event_id]
+                        key = f"{event_id}#delivery-{suffix}"
+                        while key in reserved or key in displayed:
+                            suffix += 1
+                            key = f"{event_id}#delivery-{suffix}"
+                    displayed[key] = str(value)
+                state[reader] = displayed
+            else:
+                state[reader] = {str(key): str(value) for key, value in rows}
         charges = [int(str(value)) for value, in self.rows("SELECT value FROM state WHERE reader='usage'")]
         lag: list[JSON] = []
         for reader in self.readers():

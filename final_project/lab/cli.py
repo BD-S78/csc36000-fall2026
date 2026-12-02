@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import ExitStack
 from dataclasses import asdict, replace
 from datetime import datetime, timezone
 import importlib.util
@@ -12,13 +13,14 @@ from pathlib import Path
 import shlex
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from typing import Sequence, cast
 import uuid
 
 from .catalog import CASES, DEFAULT_MODES, FAULTS, MITIGATIONS, canonical_fault, select_case
 from .domain import FIXED_WORKLOAD_SEED, Fault, JSON, Record, Settings, Use
 from .cli_help import ROOT_HELP, ROOT_EPILOG, RUN_HELP, MATRIX_HELP, experiment_epilog
-from .engine import Experiment
+from .engine import Experiment, REPEAT_CLICK_DELAY
 from .investigate import observe, trace_report, slo, sample
 from .reports import case_description, report_template, summary_markdown
 
@@ -50,7 +52,10 @@ def seconds(value: str) -> float:
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=ROOT_HELP, epilog=ROOT_EPILOG,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = p.add_subparsers(dest="command", required=True)
+    # The diagnostic commands remain available, but the main help focuses on
+    # the commands needed for this project.
+    sub = p.add_subparsers(dest="command", required=True,
+                           metavar="{list,describe,report-template,compare,run,matrix}")
     sub.add_parser("list", help="list the seven use cases and the problem menu")
     describe = sub.add_parser("describe", help="read one case's story, request flow, and exact requirements")
     describe.add_argument("--use-case", required=True)
@@ -61,20 +66,20 @@ def parser() -> argparse.ArgumentParser:
     compare = sub.add_parser("compare", help="show differences between two saved runs")
     compare.add_argument("left", type=Path)
     compare.add_argument("right", type=Path)
-    observation = sub.add_parser("observe", help="query retained events, spans, or every offered submission")
+    observation = sub.add_parser("observe")
     observation.add_argument("directory", type=Path)
     observation.add_argument("--signal", choices=("observations", "events", "spans"), default="observations")
     observation.add_argument("--where", action="append", default=[], help="repeat FIELD=VALUE or quote 'FIELD>NUMBER'")
     observation.add_argument("--group-by", action="append", default=[])
     observation.add_argument("--fields", action="store_true", help="discover fields before choosing a question")
     observation.add_argument("--limit", type=int, default=20)
-    tracing = sub.add_parser("trace", help="follow a caller and its linked background operations")
+    tracing = sub.add_parser("trace")
     tracing.add_argument("directory", type=Path)
     selector = tracing.add_mutually_exclusive_group(required=True)
     selector.add_argument("--request")
     selector.add_argument("--submission", type=int)
     selector.add_argument("--trace-id")
-    service = sub.add_parser("slo", help="evaluate an explicitly chosen user requirement from complete evidence")
+    service = sub.add_parser("slo")
     service.add_argument("directory", type=Path)
     service.add_argument("--within", type=seconds, required=True, help="user budget, independent of timeout flags")
     service.add_argument("--target", type=float, required=True, help="required percentage, 0..100")
@@ -82,7 +87,7 @@ def parser() -> argparse.ArgumentParser:
     service.add_argument("--measure", choices=("fresh", "response"), default="fresh")
     service.add_argument("--require", action="append", default=[], choices=("write-ack", "read-match", "transaction", "no-partial-effects", "single-charge", "archive", "notifications", "memory", "knowledge"))
     service.add_argument("--window", type=seconds, default=10.0)
-    sampling = sub.add_parser("sample", help="optional offline sampling exercise; original evidence stays complete")
+    sampling = sub.add_parser("sample")
     sampling.add_argument("directory", type=Path)
     sampling.add_argument("--output", type=Path, required=True)
     sampling.add_argument("--rate", type=float, required=True)
@@ -100,10 +105,16 @@ def parser() -> argparse.ArgumentParser:
         fault_options = run.add_argument_group("Faults and recovery")
         protections = run.add_argument_group("Ordered protections and their settings")
         workload = run.add_argument_group("Workload, observation period, and capacity")
+        workload.add_argument("--exploratory", action="store_true",
+                              help="allow larger resource settings for extra exploration; not for assessed work")
         messaging_options = run.add_argument_group("Messaging and streaming")
         week6_options = run.add_argument_group("Distributed storage and coordination")
         run.add_argument("--use-case", required=True, help="one number (1..7) or one name")
-        run.add_argument("--output", type=Path, help="new directory; existing directories are never overwritten")
+        destination = run.add_mutually_exclusive_group()
+        destination.add_argument("--output", type=Path,
+                                 help="optional custom NEW results directory; existing directories are never overwritten")
+        destination.add_argument("--no-evidence", action="store_true",
+                                 help="practice without saving results; temporary files are deleted when the command ends")
         for name, allowed in choices.items():
             values = (*allowed, "OWNER") if name == "leader_replication" else allowed
             week6_options.add_argument("--"+name.replace("_", "-"), choices=values, default=None,
@@ -213,6 +224,7 @@ def configuration(args: argparse.Namespace) -> Settings:
         pending_limit=int(args.pending_limit), state_recovery=str(args.state_recovery),
         state_location=str(args.state_location), dead_letter=args.dead_letter == "on",
         producer_acks=str(args.producer_acks), min_in_sync=int(args.min_in_sync), replay=args.replay == "on",
+        exploratory=bool(args.exploratory),
     )
     validate(result)
     return result
@@ -225,6 +237,12 @@ def validate(s: Settings) -> None:
         raise ValueError("Duration must be 1..600 seconds; recovery must be before the end.")
     if (s.requests-1)/s.rate >= s.duration:
         raise ValueError("The base workload must fit inside duration; increase duration/rate or reduce requests.")
+    if s.case.number == 5:
+        # Every tenth base request (including the first) gets a later second
+        # click; the final click must still appear in the recorded workload.
+        last_repeat = (10 * ((s.requests - 1) // 10)) / s.rate + REPEAT_CLICK_DELAY
+        if last_repeat > s.duration:
+            raise ValueError("Case 5's later repeat clicks must fit inside duration; increase duration/rate or reduce requests.")
     if any(not 0 < f.at < s.recover_at for f in s.faults):
         raise ValueError("Each problem must start after zero and before recovery.")
     if len({f.name for f in s.faults}) != len(s.faults) or len(s.faults) > 3:
@@ -239,6 +257,17 @@ def validate(s: Settings) -> None:
         raise ValueError("Use 1..10 attempts and breaker threshold 1..20.")
     if not 0 <= s.queue_limit <= 500 or not 1 <= s.pending_limit <= 2000:
         raise ValueError("Use queue limit 0..500 and pending allowance 1..2000.")
+    if not s.exploratory:
+        # These project budgets are narrower than the simulator's hard bounds
+        # above. Validate all of them for both run and every matrix schedule.
+        budgets = (("--runners", s.runners, 4), ("--runner-capacity", s.runner_capacity, 2),
+                   ("--workers", s.workers, 8), ("--queue-limit", s.queue_limit, 60),
+                   ("--pending-limit", s.pending_limit, 200), ("--partitions", s.partitions, 6),
+                   ("--consumers", s.consumers, 6), ("--max-attempts", s.max_attempts, 5))
+        exceeded = [f"{name} {value} (maximum {limit})" for name, value, limit in budgets if value > limit]
+        if exceeded:
+            raise ValueError("Exceeds the project resource budget: " + ", ".join(exceeded) +
+                             ". Use smaller values for assessed work; --exploratory is for extra unassessed runs.")
     if not math.isfinite(s.rate_limit) or not 1 <= s.rate_limit <= 1000:
         raise ValueError("Rate limit must be finite and between 1 and 1000.")
     if not 0 < s.window_advance <= s.window_size <= 600 or s.window_size/s.window_advance > 100:
@@ -266,12 +295,13 @@ def schedules(problems: Sequence[str], spacing: float) -> list[tuple[Fault, ...]
     return result
 
 
-def default_output(case_number: int) -> Path:
+def default_output(case_number: int, command: str = "run") -> Path:
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-    return ROOT / "final_project" / "evidence" / f"case-{case_number}-{stamp}-{uuid.uuid4().hex[:6]}"
+    return (ROOT / "final_project" / "submission_evidence" / f"use_case_{case_number}" /
+            f"{command}-{stamp}-{uuid.uuid4().hex[:6]}")
 
 
-def execute(settings: Settings, output: Path, command: str) -> Record:
+def execute(settings: Settings, output: Path, command: str, save_evidence: bool = True) -> Record:
     validate(settings)
     output.mkdir(parents=True, exist_ok=False)
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=False)
@@ -288,11 +318,13 @@ def execute(settings: Settings, output: Path, command: str) -> Record:
     except BaseException as exc:
         (output / "ERROR.txt").write_text(str(exc)+"\n", encoding="utf-8")
         raise
+    summary["exploratory"] = settings.exploratory
     (output / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True)+"\n", encoding="utf-8")
     (output / "summary.md").write_text(summary_markdown(summary), encoding="utf-8")
     counts = cast(Record, summary["counts"])
+    destination = f"evidence: {output}" if save_evidence else "practice run; no evidence saved"
     print(f"Case {settings.case.number}: completed={counts.get('completed',0)}, degraded={counts.get('degraded',0)}, "
-          f"pending={summary['pending_requests']}; evidence: {output}", flush=True)
+          f"pending={summary['pending_requests']}; {destination}", flush=True)
     return summary
 
 
@@ -346,29 +378,42 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"{label} settings: {json.dumps(configuration_data, sort_keys=True)}")
         else:
             settings = configuration(args)
-            output = cast(Path | None, args.output) or default_output(settings.case.number)
             command = shlex.join([sys.executable, "final_project/distributed_ai_lab.py", *(argv if argv is not None else sys.argv[1:])])
-            if args.command == "run":
-                execute(settings, output, command)
-            else:
-                if args.fault:
-                    raise ValueError("matrix uses --problems instead of --fault.")
-                plans = schedules(cast(list[str], args.problems), float(args.fault_spacing))
-                if 3 * float(args.fault_spacing) >= settings.recover_at:
-                    raise ValueError("All three starts must be before recovery; reduce fault-spacing.")
-                if output.exists():
-                    raise FileExistsError(f"Output already exists: {output}")
-                output.mkdir(parents=True)
-                results: list[JSON] = []
-                for index, plan in enumerate(plans):
-                    name = "baseline" if not plan else "-then-".join(f.name for f in plan)
-                    directory = output / f"{index:02}-{name}"
-                    result = execute(replace(settings, faults=plan), directory, command)
-                    results.append({"directory": directory.name, "counts": result["counts"],
-                                    "pending_requests": result["pending_requests"],
-                                    "fault_order": result["fault_order"]})
-                (output / "matrix.json").write_text(json.dumps(results, indent=2)+"\n", encoding="utf-8")
-                print(f"Saved all {len(results)} schedules to {output}")
+            # The engine writes intermediate SQLite and results files, even for
+            # practice. The temporary directory is always removed on exit,
+            # including when an experiment raises an error.
+            with ExitStack() as stack:
+                save_evidence = not args.no_evidence
+                if save_evidence:
+                    output = cast(Path | None, args.output) or default_output(settings.case.number, str(args.command))
+                else:
+                    temporary = stack.enter_context(TemporaryDirectory(prefix="distributed-ai-practice-"))
+                    output = Path(temporary) / str(args.command)
+                    print("Practice mode: results are temporary and will not be saved.", flush=True)
+                if args.command == "run":
+                    execute(settings, output, command, save_evidence)
+                else:
+                    if args.fault:
+                        raise ValueError("matrix uses --problems instead of --fault.")
+                    plans = schedules(cast(list[str], args.problems), float(args.fault_spacing))
+                    if 3 * float(args.fault_spacing) >= settings.recover_at:
+                        raise ValueError("All three starts must be before recovery; reduce fault-spacing.")
+                    if output.exists():
+                        raise FileExistsError(f"Output already exists: {output}")
+                    output.mkdir(parents=True)
+                    results: list[JSON] = []
+                    for index, plan in enumerate(plans):
+                        name = "baseline" if not plan else "-then-".join(f.name for f in plan)
+                        directory = output / f"{index:02}-{name}"
+                        result = execute(replace(settings, faults=plan), directory, command, save_evidence)
+                        results.append({"directory": directory.name, "exploratory": settings.exploratory, "counts": result["counts"],
+                                        "pending_requests": result["pending_requests"],
+                                        "fault_order": result["fault_order"]})
+                    (output / "matrix.json").write_text(json.dumps(results, indent=2)+"\n", encoding="utf-8")
+                    if save_evidence:
+                        print(f"Saved all {len(results)} schedules to {output}")
+                    else:
+                        print(f"Completed all {len(results)} practice schedules; no evidence saved.")
         return 0
     except (ValueError, OSError, RuntimeError, argparse.ArgumentTypeError) as exc:
         print(f"Lab: {exc}", file=sys.stderr)

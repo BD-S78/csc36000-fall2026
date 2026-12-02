@@ -152,6 +152,7 @@ def slo(directory: Path, within: float, target: float, unit: str, measure: str,
         related = by_request[request]
         for requirement in requirements:
             ok: bool | None
+            repeated = False
             if requirement in ("write-ack", "read-match", "transaction"):
                 field = {"write-ack": "write_acknowledged", "read-match": "read_matches_write", "transaction": "transaction_ok"}[requirement]
                 # Shared request idempotency can reuse work from another
@@ -174,10 +175,36 @@ def slo(directory: Path, within: float, target: float, unit: str, measure: str,
                 if requirement not in cast(list[JSON], config["event_uses"]):
                     ok = None
                 else:
-                    ok = key in view and any(number(event["time"]) <= deadline + 1e-6 for event in receipts)
+                    present = key in view
+                    if requirement in ("archive", "notifications"):
+                        # The envelope carries identity; displayed keys are only
+                        # labels. In particular, another event can legitimately
+                        # be named "<id>#delivery-2". This also reads evidence
+                        # saved using the previous delivery-key convention.
+                        matching = 0
+                        for name, raw in view.items():
+                            try:
+                                envelope = json.loads(str(raw))
+                            except (TypeError, ValueError):
+                                envelope = None
+                            if isinstance(envelope, dict) and isinstance(envelope.get("event_id"), str):
+                                matching += int(envelope["event_id"] == key)
+                            elif str(name) == key or str(name).startswith(key + "#delivery-"):
+                                # Older or externally supplied evidence without
+                                # envelopes can only be interpreted by its key.
+                                matching += 1
+                        present = matching > 0
+                        repeated = matching > 1
+                    ok = present and any(number(event["time"]) <= deadline + 1e-6 for event in receipts)
+                    if repeated:
+                        ok = False
             if ok is False:
-                still_waiting = (requirement in ("archive", "notifications", "memory", "knowledge") and number(first["observation_end"]) < deadline)
-                if still_waiting and verdict != "bad":
+                still_waiting = (not repeated and requirement in ("archive", "notifications", "memory", "knowledge")
+                                 and number(first["observation_end"]) < deadline)
+                if repeated:
+                    verdict = "bad"
+                    reasons.append(requirement + " has a repeated record for one event")
+                elif still_waiting and verdict != "bad":
                     verdict = "unknown"
                     reasons.append(requirement + " not yet observed; budget still open")
                 else:

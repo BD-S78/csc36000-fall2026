@@ -140,6 +140,21 @@ class ObservabilityTests(unittest.TestCase):
             self.assertEqual(cast(Record, response["overall"])["good"], 12)
             self.assertGreater(cast(int, cast(Record, business["overall"])["bad"]), 0)
 
+    def test_slo_rejects_a_repeated_archive_record(self) -> None:
+        for inbox in (False, True):
+            with self.subTest(inbox=inbox), TemporaryDirectory() as temporary:
+                directory = Path(temporary)
+                run(directory, replace(settings(), messaging="STREAM", event_uses=("archive",), inbox=inbox,
+                                       faults=(Fault("duplicate-events", .1),)))
+                overall = cast(Record, slo(directory, 10, 95, "request", "fresh", ["archive"], 5)["overall"])
+                reasons = [reason for row in cast(list[Record], slo(directory, 10, 95, "request", "fresh",
+                           ["archive"], 5)["assessments"]) for reason in cast(list[str], row["reasons"])]
+                if inbox:
+                    self.assertEqual(overall["bad"], 0)
+                else:
+                    self.assertGreater(cast(int, overall["bad"]), 0)
+                    self.assertIn("archive has a repeated record for one event", reasons)
+
     def test_pending_is_unknown_until_its_budget_has_expired(self) -> None:
         with TemporaryDirectory() as temporary:
             directory = Path(temporary)

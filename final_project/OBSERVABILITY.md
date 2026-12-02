@@ -47,20 +47,20 @@ The diagnostic instrumentation is always available, even with `--event-use none`
 
 ## Use the terminal to ask questions
 
-The examples below use the protected baseline directory from the README. Substitute a saved run directory from your own case. Query commands read existing evidence; they do not rerun the application or modify its configuration.
+The examples below refer to a protected matrix's baseline directory. The lab automatically names each matrix folder and prints its location; replace `MATRIX_FOLDER` with that actual name, and use the folder for your own case. Query commands read existing evidence; they do not rerun the application or modify its configuration. Practice runs made with `--no-evidence` cannot be queried afterward because their temporary files are removed.
 
 Discover which questions the records can support:
 
 ```bash
 python final_project/distributed_ai_lab.py observe \
-  final_project/submission_evidence/use_case_2/writing-protected/00-baseline --fields
+  final_project/submission_evidence/use_case_2/MATRIX_FOLDER/00-baseline --fields
 ```
 
 Compare outcomes by tenant and task:
 
 ```bash
 python final_project/distributed_ai_lab.py observe \
-  final_project/submission_evidence/use_case_2/writing-protected/00-baseline \
+  final_project/submission_evidence/use_case_2/MATRIX_FOLDER/00-baseline \
   --group-by tenant --group-by task
 ```
 
@@ -68,11 +68,11 @@ Find individual observations that deserve attention:
 
 ```bash
 python final_project/distributed_ai_lab.py observe \
-  final_project/submission_evidence/use_case_2/writing-protected/00-baseline \
+  final_project/submission_evidence/use_case_2/MATRIX_FOLDER/00-baseline \
   --where 'status!=completed' --limit 10
 
 python final_project/distributed_ai_lab.py observe \
-  final_project/submission_evidence/use_case_2/writing-protected/00-baseline \
+  final_project/submission_evidence/use_case_2/MATRIX_FOLDER/00-baseline \
   --where 'elapsed>0.3' --where tenant=alpha --limit 10
 ```
 
@@ -82,11 +82,11 @@ The event identifier `week06_projection` names a storage operation: the service 
 
 ```bash
 python final_project/distributed_ai_lab.py observe \
-  final_project/submission_evidence/use_case_2/writing-protected/00-baseline \
+  final_project/submission_evidence/use_case_2/MATRIX_FOLDER/00-baseline \
   --signal events --where event=week06_projection --limit 10
 
 python final_project/distributed_ai_lab.py observe \
-  final_project/submission_evidence/use_case_2/writing-protected/00-baseline \
+  final_project/submission_evidence/use_case_2/MATRIX_FOLDER/00-baseline \
   --signal spans --group-by name --group-by status
 ```
 
@@ -96,7 +96,7 @@ Take a request identity from the query output and follow it:
 
 ```bash
 python final_project/distributed_ai_lab.py trace \
-  final_project/submission_evidence/use_case_2/writing-protected/00-baseline \
+  final_project/submission_evidence/use_case_2/MATRIX_FOLDER/00-baseline \
   --request case-2-0000-0
 ```
 
@@ -110,7 +110,7 @@ For the writing assistant's required healthy baseline, all submissions must rece
 
 ```bash
 python final_project/distributed_ai_lab.py slo \
-  final_project/submission_evidence/use_case_2/writing-protected/00-baseline \
+  final_project/submission_evidence/use_case_2/MATRIX_FOLDER/00-baseline \
   --within 2s --target 100 --measure fresh \
   --require write-ack --require read-match --window 10s
 ```
@@ -179,7 +179,7 @@ Full evidence is kept for this finite classroom workload. You can investigate th
 
 ```bash
 python final_project/distributed_ai_lab.py sample \
-  final_project/submission_evidence/use_case_2/writing-protected/00-baseline \
+  final_project/submission_evidence/use_case_2/MATRIX_FOLDER/00-baseline \
   --method head --rate 0.25 \
   --output final_project/submission_evidence/use_case_2/writing-head-sample
 ```

@@ -142,13 +142,11 @@ MATRIX_EXAMPLES = dedent(r"""
         --messaging-streaming STREAM --messaging-use events \
         --event-use memory --event-use archive \
         --problems lost-reply consumer-slow storage-loss \
-        --fault-spacing 5s --recover-at 25s --duration 60s \
-        --output final_project/submission_evidence/use_case_2/writing-fault-matrix
+        --fault-spacing 5s --recover-at 25s --duration 60s
 
-    Use the folder for your selected case. This creates 16 run directories
-    in the case's evidence folder. --output must name a NEW directory; existing
-    evidence is never overwritten. To compare protection configurations, repeat
-    with your ordered --mitigation options and a different output directory.
+    This creates 16 run directories in a new folder for the selected case.
+    To compare protection configurations, repeat with your ordered --mitigation
+    options; the lab automatically chooses a different folder.
     The example is an experiment, not a guarantee that the case requirements pass.
 """).strip()
 
@@ -191,7 +189,12 @@ def experiment_epilog(matrix: bool) -> str:
         A fault only matters if its affected path is used. For example,
         broker-outage affects QUEUE/STREAM work, not a DIRECT-only path.
         Use --messaging-use requests, events, or both to choose that path.
-        The lab saves results for every configuration.
+        By default, the lab saves complete results in a new folder under
+        final_project/submission_evidence/use_case_N/ for the selected case.
+        It prints the actual folder. Use --output to choose a new custom folder.
+        For practice only, --no-evidence deletes temporary results when the
+        command ends; there will be no saved evidence to submit. --no-evidence
+        cannot be combined with --output. Existing output is never overwritten.
 
         Other protections are separate options, not ordered middleware:
           --outbox on        preserve publication intent
@@ -203,8 +206,11 @@ def experiment_epilog(matrix: bool) -> str:
         For assessed work, choose from your case's permitted menu in
         final_project/README.md; meet the outcomes in your case file and the
         resource limits in the README.
-        The CLI also permits additional exploratory configurations; accepting a
-        command does not certify assignment compliance. Required durations are
+        The project resource limits apply to run and matrix by default. Use
+        --exploratory to try larger settings within the simulator's limits;
+        exploratory runs do not count as assessed work. The saved configuration
+        and summary identify exploratory runs. A command that runs successfully
+        still needs to meet the other project requirements. Required durations are
         50s for case 1, 80s for case 4, and 60s for the others. The CLI's default
         40s duration is a quick-start setting. See final_project/TERMINOLOGY.md
         for the reading sections behind these names and explanations.

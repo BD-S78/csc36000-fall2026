@@ -12,7 +12,7 @@
 
 **The decision you investigate.** How can the service retry uncertain work and finish delayed bookkeeping without turning one purchase into two?
 
-**Exact requirements and evidence.** The lab uses fictional credits. It supplies 60 purchases and six repeated submissions, giving 66 submissions in total. The response deadline and the later deadline for updating usage history are separate promises.
+**Exact requirements and evidence.** The lab uses fictional credits. It supplies 60 purchases and six repeated submissions, giving 66 submissions in total. Every tenth purchase, beginning with the first, has a second click 0.5 simulated seconds after the original. That click uses the same purchase ID but has its own arrival time and eight-second response budget. The later deadline for updating usage history is a separate promise.
 
 **Normal service and failure service.** All **66 submissions** of the **60 logical request IDs** must receive fresh report responses within **eight seconds**. Each successful report must have a successful coordinated save of the report and credit records. The two records must both exist; a reported partial effect is a failure requiring reconciliation, not a successful purchase. The six repeated submissions must refer to their existing logical purchases.
 

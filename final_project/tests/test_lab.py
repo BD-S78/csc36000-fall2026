@@ -173,13 +173,71 @@ class ClientTests(unittest.TestCase):
         self.assertLess(cast(int, counts(result).get("completed", 0)), 12)
 
     def test_split_heals_real_reference_crdt_labels(self) -> None:
-        s = replace(settings(3), requests=60, faults=(Fault("network-split", 1),))
+        s = settings(3)
+        s = replace(s, requests=60, faults=(Fault("network-split", 1),),
+                    modes={**s.modes, "conflicts": "OP_CRDT"})
         result = experiment(s)
         shared = cast(Record, cast(Record, result["week06"])["shared_labels"])
         self.assertEqual(shared["n0"], shared["n1"])
         self.assertEqual(shared["n0"], shared["n2"])
-        self.assertTrue(any("bird" in str(value) and "wetland" in str(value)
-                            for value in cast(Record, shared["n0"]).values()))
+        self.assertTrue(all(value == "bird,wetland" for value in cast(Record, shared["n0"]).values()))
+
+    def test_case_three_starts_with_replacement_that_loses_a_label(self) -> None:
+        # The central decision is left to the student: the starting
+        # configuration replaces values, so one department's label is lost.
+        self.assertEqual(settings(3).modes["conflicts"], "APP_RECONCILE")
+        with TemporaryDirectory() as directory:
+            result = Experiment(replace(settings(3), requests=60), Path(directory)).run()
+            rows = (Path(directory) / "observations.jsonl").read_text().splitlines()
+        shared = cast(Record, cast(Record, result["week06"])["shared_labels"])
+        self.assertTrue(any(value != "bird,wetland" for value in cast(Record, shared["n0"]).values()))
+        # Evidence names each submission's record so acknowledged labels can be
+        # reconciled per photograph.
+        self.assertIn('"storage_key": "shared:image:', rows[0])
+
+    def test_late_events_reorder_messages_with_spaced_sequence_numbers(self) -> None:
+        # Case 1 numbers requests 0, 5, 10, ... (other cases 0, 3, 6, ...);
+        # selection must still delay only every third message so that later
+        # messages overtake it.
+        s = replace(settings(1), messaging="STREAM", event_uses=("metrics",), window_size=2,
+                    window_advance=2, faults=(Fault("late-events", .05),), duration=20, recover_at=15)
+        broker = cast(Record, messaging(experiment(s))["counters"])
+        delayed, published = cast(int, broker["delayed_publications"]), cast(int, broker["published"])
+        self.assertEqual(delayed, published // 3)
+        self.assertGreater(cast(int, broker.get("window_revisions", 0))
+                           + cast(int, broker.get("late_window_updates_dropped", 0)), 0)
+
+    def test_poison_event_selects_one_base_request_in_five_in_every_case(self) -> None:
+        # Case 1 spaces its sequence numbers by 5; that must not make every one
+        # of its completions invalid. Requests 0, 5, and 10 of 12 are selected.
+        for number in (1, 2):
+            with self.subTest(case=number):
+                s = replace(settings(number), messaging="STREAM", event_uses=("archive",),
+                            dead_letter=True, faults=(Fault("poison-event", .05),))
+                broker = cast(Record, messaging(experiment(s))["counters"])
+                self.assertEqual(broker["quarantined"], 3)
+
+    def test_delayed_counter_counts_only_messages_that_arrived_late(self) -> None:
+        # Late messages overlap a broker outage: delayed attempts that reach the
+        # down broker are refused and retried without delay, so they are counted
+        # separately rather than as late arrivals.
+        s = replace(settings(1), messaging="STREAM", event_uses=("archive",), outbox=True,
+                    faults=(Fault("late-events", .05), Fault("broker-outage", 1)), duration=30, recover_at=20)
+        with TemporaryDirectory() as directory:
+            result = Experiment(s, Path(directory)).run()
+            rows = [line for line in (Path(directory) / "events.jsonl").read_text().splitlines()
+                    if '"event": "event_published"' in line and '"arrival_delay": 8.0' in line]
+        broker = cast(Record, messaging(result)["counters"])
+        self.assertEqual(broker.get("delayed_publications", 0), len(rows))
+        self.assertGreater(cast(int, broker["delayed_attempts_not_stored"]), 0)
+
+    def test_processing_guarantee_does_not_switch_off_request_retry(self) -> None:
+        s = settings(1)
+        self.assertEqual(s.modes["processing_guarantees"], "AT_MOST_ONCE")
+        result = counts(experiment(replace(s, mitigations=("retry",),
+                                           faults=(Fault("ai-worker-unavailable", .1),))))
+        self.assertGreater(cast(int, result["retries"]), 0)
+        self.assertEqual(result["completed"], result["offered"])
 
     def test_deadline_expires_while_work_waits_in_broker(self) -> None:
         s = replace(settings(), messaging="QUEUE", messaging_use="requests", event_uses=(),
@@ -296,6 +354,28 @@ class MessagingTests(unittest.TestCase):
         self.clock.run()
         self.assertEqual(plugin.snapshot()["usage_charges"], 1)
         self.assertEqual(plugin.snapshot()["retained_events"], 2)
+
+    def test_archive_records_repeated_delivery_unless_inbox_suppresses_it(self) -> None:
+        self.active.add("duplicate-events")
+        for inbox, expected in ((False, ["e", "e#delivery-2"]), (True, ["e"])):
+            with self.subTest(inbox=inbox):
+                self.clock = Clock(10, ignore)  # A fresh simulated timeline per subtest.
+                plugin = self.plugin(replace(settings(), messaging="STREAM", event_uses=("archive",), inbox=inbox))
+                plugin.send(self.event(kind="answer"), lambda ok: None)
+                self.clock.run()
+                archive = cast(Record, cast(Record, plugin.snapshot()["state"])["archive"])
+                self.assertEqual(sorted(archive), expected)
+
+    def test_late_events_delay_every_third_publication(self) -> None:
+        self.active.add("late-events")
+        plugin = self.plugin(replace(settings(), messaging="STREAM", event_uses=(), partitions=1))
+        for index in range(6):
+            # Equal sequence numbers: selection must not depend on them.
+            plugin.send(self.event(f"e{index}", "answer"), lambda ok: None)
+        self.clock.run()
+        appended = [row[0] for row in plugin.rows("SELECT appended FROM events ORDER BY offset")]
+        self.assertEqual(cast(Record, plugin.snapshot()["counters"])["delayed_publications"], 2)
+        self.assertEqual(appended, [0, 0, 0, 0, 8, 8])
 
     def test_recovered_watermark_keeps_old_windows_closed(self) -> None:
         plugin = self.plugin(replace(settings(), messaging="STREAM", event_uses=("metrics",),

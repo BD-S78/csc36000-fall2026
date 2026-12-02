@@ -24,6 +24,10 @@ from .domain import Callback, Cancel, Done, Event, Job, JSON, Outcome, Record, S
 from .week06_bridge import Week06
 
 
+# A second click represents the same purchase, after the customer has waited.
+REPEAT_CLICK_DELAY = 0.5
+
+
 @dataclass
 class Gate:
     active: int = 0
@@ -107,18 +111,31 @@ class Experiment:
     def _arrivals(self, sequence: int, task: str, tenant: str, service: float) -> None:
         # The generated base workload is independent of policy/random retry
         # behavior. The same schedule/seed remains comparable across settings.
-        copies = 3 if self.fault_active("surge") else 1
+        # Short caption computations need a larger simultaneous burst to
+        # exceed the default worker capacity. Other cases use three arrivals.
+        copies = (5 if self.s.case.number == 1 else 3) if self.fault_active("surge") else 1
         for extra in range(copies):
             identity = f"case-{self.s.case.number}-{sequence:04}-{extra}"
-            self._submit(sequence * 3 + extra, identity, task, tenant, service)
+            # Five slots per caption arrival keep the burst identifiers unique
+            # and chronological, including after the surge ends. Versioned
+            # readers can then accept newer events instead of treating them as
+            # older than a burst event. Preserve each base request's previous
+            # conversation and prompt assignment separately.
+            event_sequence = sequence * (5 if self.s.case.number == 1 else 3) + extra
+            self._submit(event_sequence, identity, task, tenant, service, sequence * 3 + extra)
         if self.s.case.number == 5 and sequence % 10 == 0:
             # The paid-report fixture includes intentional user duplicates,
             # independent of the separately selectable duplicate-event fault.
-            self._submit(sequence * 3, f"case-5-{sequence:04}-0", task, tenant, service)
+            # Their arrival and response budgets start at the later click.
+            self.clock.after(REPEAT_CLICK_DELAY, partial(
+                self._submit, sequence * 3, f"case-5-{sequence:04}-0", task, tenant, service))
 
-    def _submit(self, sequence: int, identity: str, task: str, tenant: str, service: float) -> None:
-        job = Job(identity, tenant, f"{tenant}-conversation-{sequence % 4}", sequence,
-                  task, f"{self.s.case.title}: request {sequence}", self.clock.now, service)
+    def _submit(self, sequence: int, identity: str, task: str, tenant: str, service: float,
+                logical_sequence: int | None = None) -> None:
+        input_sequence = sequence if logical_sequence is None else logical_sequence
+        job = Job(identity, tenant, f"{tenant}-conversation-{input_sequence % 4}", sequence,
+                  task, f"{self.s.case.title}: request {input_sequence}", self.clock.now, service)
+        job.input_sequence = input_sequence
         job.submission = len(self.jobs)
         self.jobs.append(job)
         self.counts["offered"] += 1
@@ -337,10 +354,9 @@ class Experiment:
             retryable = outcome.status in (Status.TRANSIENT, Status.TIMEOUT, Status.OVERLOAD, Status.OPEN)
             if self.s.retry_policy == "all":
                 retryable = not outcome.successful
-            # Match the Week 6 processing choice: an uncertain response is not
-            # repeated under AT_MOST_ONCE, even if a retry wrapper is present.
-            if self.s.modes["processing_guarantees"] == "AT_MOST_ONCE" and outcome.status in (Status.TIMEOUT, Status.TRANSIENT):
-                retryable = False
+            # --processing-guarantees governs only the supplied one-step storage
+            # workflow. It must not silently switch this request protection off;
+            # students choose retry, its attempt limit, and its policy directly.
             if not retryable or calls >= self.s.max_attempts:
                 finish(outcome)
                 return
@@ -533,7 +549,7 @@ class Experiment:
         if self.s.case.number in (5, 6):
             transaction = self._storage({**base, "op": "transaction",
                                           "key_b": f"tenant:{job.tenant}:charge:{job.request_id}", "value_b": "1"})
-            self.emit("week06_transaction", transaction)
+            self.emit("week06_transaction", {**transaction, "storage_key": base["key"]})
             if transaction.get("partial_effect"):
                 self.counts["week06_partial_transactions"] += 1
             if not transaction.get("ok"):
@@ -545,7 +561,9 @@ class Experiment:
         run = self._storage({**base, "op": "run"})
         self.emit("week06_run", run)
         view = self._storage({**base, "op": "write"})
-        self.emit("week06_projection", view)
+        # Name the record so evidence can be grouped by it (for example, which
+        # photograph in case 3 received each acknowledged label).
+        self.emit("week06_projection", {**view, "storage_key": base["key"]})
         self.counts["owner_" + str(view.get("owner"))] += 1
         if not run.get("ok"):
             self.counts["week06_run_failures"] += 1
@@ -553,7 +571,10 @@ class Experiment:
             self.counts["week06_write_failures"] += 1
         if not view.get("matches_written_value"):
             self.counts["week06_view_mismatches"] += 1
-        schema = 999 if self.fault_active("poison-event") and job.sequence % 5 == 0 else 1
+        # Select from the shared base numbering, not job.sequence: case 1 spaces
+        # its sequence numbers by 5, which would make every one of its
+        # completions invalid instead of one base request in five.
+        schema = 999 if self.fault_active("poison-event") and job.input_sequence % 5 == 0 else 1
         event = Event(job.request_id + ":completed", job.request_id, job.tenant, job.conversation,
                       job.sequence, self.clock.now, answer, schema=schema,
                       data={"reference": "classification catalog v1" if self.s.case.number == 3 else "", "submission": job.submission})
@@ -576,6 +597,12 @@ class Experiment:
             for i in range(self.s.requests):
                 task = "summarize" if self.rng.random() < self.s.case.summary_fraction else "chat"
                 tenant = "alpha" if self.rng.random() < .8 else "beta"
+                if self.s.case.number == 3:
+                    # Every consecutive group of eight base arrivals contains
+                    # a real request from each department for each image.
+                    # Consume the ordinary tenant draw above so the other
+                    # random choices remain stable for reproducible runs.
+                    tenant = "alpha" if (i // 4) % 2 == 0 else "beta"
                 service = self.s.case.service_seconds * self.rng.uniform(.8, 1.2)
                 self.clock.at(i/self.s.rate, partial(self._arrivals, i, task, tenant, service))
             if self.s.case.number == 7:
@@ -618,6 +645,7 @@ class Experiment:
                            "status": "pending", "elapsed": round(self.clock.now-job.arrived, 6),
                            "attempts": job.attempts, "trace_id": self.request_spans[job.submission].trace_id,
                            "observation_end": self.clock.now, **finished.get(job.submission, {})}
+            row["storage_key"] = projections[-1].get("storage_key") if projections else None
             row["write_acknowledged"] = projections[-1].get("ok") if projections else None
             row["read_matches_write"] = projections[-1].get("matches_written_value") if projections else None
             row["transaction_ok"] = transactions[-1].get("ok") if transactions else None
