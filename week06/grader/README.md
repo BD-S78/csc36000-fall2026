@@ -7,11 +7,6 @@ your file together with reference implementations of the other plugins.
 **Grader on Bitbucket:** [week06/grader](https://bitbucket.org/ccny_kbrown6/csc36000_fall2026/src/main/week06/grader/).
 The [assignment](../README.md) describes the full requirements.
 
-The [design solutions](design_reference/README.md) provide a completed answer
-for each plugin and two complete group `DESIGN.md` examples. Like the Python
-solutions in `reference/`, they are organized by role. They fill in the design
-assignment's histories, tradeoffs, protocol notes, and numbered demonstrations.
-
 ## 1. Get the instructor repository
 
 Sign in to Bitbucket with the account that has access to the course repository.
@@ -239,8 +234,6 @@ temporary path and output when asking for help identifying those processes.
 
 ## Where to look in the grader
 
-- [Design solutions](design_reference/README.md): ten individual answers and
-  two complete group designs following the assignment template.
 - [Starter checks](tests/test_boot.py).
 - [Role checks](tests/test_roles.py).
 - [Runner](grade_week06.py).
