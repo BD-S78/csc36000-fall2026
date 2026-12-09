@@ -37,6 +37,7 @@ Record your choices in `final_project/group_choices.md` in your group's reposito
 | Member | Use case | Individual report |
 | --- | --- | --- |
 | Your name | 1 — AI lecture captions | `final_project/use_case_1.md` |
+| Misael Perez Ramales | 6 — AI study-session planner | `final_project/use_case_6.md` |
 
 Each student submits their own Markdown file, named for their case: `use_case_1.md`, `use_case_2.md`, and so on. Put it in `final_project/` on the **main branch of your group's repository** by **December 16, 2026, at 6:30 p.m.** A file left only on a personal branch is not the final submission. Coordinate changes so that you preserve your teammates' files.
 
