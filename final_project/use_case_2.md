@@ -7,7 +7,7 @@
 
 ## 1. My use case and its required outcomes
 
-A user pastes an email draft and asks the assistant to revise it, then asks for a second change based on the new version. The service must return each revision quickly, save it, and keep two records: the latest revision of the conversation (the **memory** view, so the next request continues from it) and the history of every revision (the **archive**, so the user can look back later).
+A user pastes an email draft and asks the assistant to revise it, then asks for a second change based on the new version. The service must return each revision quickly, save it, and keep two records: the latest revision of the conversation (the memory view, so the next request continues from it) and the history of every revision (the archive, so the user can look back later).
 
 In the lab, a request handler sends the request to a simulated AI worker. The worker returns a fixed example text, so the lab does not judge writing quality. The revision is written to three simulated storage nodes (n0, n1, n2) and read back. A completion notice then goes to the memory and archive readers. Everything runs on one machine and all times are simulated seconds.
 
@@ -66,7 +66,7 @@ The `storage-loss` fault makes node n2 unreachable (its data is kept). With the 
 
 ## 3. Messaging and streaming
 
-Requests go **directly** to the AI worker. Completion notices go into a **retained stream** (key = conversation, 3 partitions). Two independent readers consume it: **memory** (latest revision per conversation) and **archive** (every revision). A queue cannot serve both: for QUEUE result events the lab allows at most one activity (`LAB_REFERENCE.md`). The outbox keeps notices that cannot be published yet.
+Requests go directly to the AI worker. Completion notices go into a retained stream (key = conversation, 3 partitions). Two independent readers consume it: memory (latest revision per conversation) and archive (every revision). A queue cannot serve both: for QUEUE result events the lab allows at most one activity (`LAB_REFERENCE.md`). The outbox keeps notices that cannot be published yet.
 
 | Configuration | Purpose and activities | Result and evidence | Benefit / cost |
 | --- | --- | --- | --- |
@@ -114,9 +114,9 @@ No protections: `matrix` with the final configuration but without the `--mitigat
 
 What the results show:
 
-- **Every schedule with A fails without protections.** The lost reply becomes a `dependency-error`. A retry fixes it. The first attempt's result is lost before the lab commits it, and the archive key is the request id (`case-2-0015-0:completed`), not the attempt, so the retry does not create a second revision (idempotency).
-- **B alone never hurts the conversation**, because history is updated from the stream.
-- **C passes in both matrices** because of SINGLE_LEADER (section 2).
+- Every schedule with A fails without protections. The lost reply becomes a `dependency-error`. A retry fixes it. The first attempt's result is lost before the lab commits it, and the archive key is the request id (`case-2-0015-0:completed`), not the attempt, so the retry does not create a second revision (idempotency).
+- B alone never hurts the conversation, because history is updated from the stream.
+- C passes in both matrices because of SINGLE_LEADER (section 2).
 - A retried request takes about 0.77 s (p95), still well inside the 6 s limit.
 
 ## 6. Protection order
@@ -144,15 +144,15 @@ Changed order (only the order changed, full matrix): `deadline → queue → att
 | C→A→B | met: 60/60, p95 0.75 s | not met: 30/60 (circuit-open 18, completed 30, timed-out 12) ([run](submission_evidence/use_case_2/matrix-20261215-222002-1b2bdf/14-storage-loss-then-lost-reply-then-consumer-slow/summary.md)) |
 | C→B→A | met: 60/60, p95 0.70 s | not met: 45/60 (circuit-open 8, completed 45, timed-out 7) ([run](submission_evidence/use_case_2/matrix-20261215-222002-1b2bdf/15-storage-loss-then-consumer-slow-then-lost-reply/summary.md)) |
 
-The changed order fails every schedule that contains A (15 to 45 of 60 fresh) and still passes every schedule without A. Lesson: the same protections in a different order give different results. The per-attempt timeout belongs inside the retry, and the overall deadline belongs outside.
+The changed order fails every schedule that contains A (15 to 45 of 60 fresh) and still passes every schedule without A. So the same protections can give different results in a different order. The per-attempt timeout belongs inside the retry, and the overall deadline belongs outside.
 
 ## 7. Recovery and streaming investigation
 
-**Retention and replay** (with B, replay on): with 120 s retention the archive has all 60 rows ([run](submission_evidence/use_case_2/run-20261215-221921-37c4f9/summary.md)). With only 10 s retention it has 44 rows, so 16 revisions are missing ([run](submission_evidence/use_case_2/run-20261215-221921-cb699d/summary.md)). The slow reader had not reached those notices before they expired. A stream only helps if retention is longer than the reader's delay plus recovery time; the cost is more storage.
+Retention and replay (with B, replay on): with 120 s retention the archive has all 60 rows ([run](submission_evidence/use_case_2/run-20261215-221921-37c4f9/summary.md)). With only 10 s retention it has 44 rows, so 16 revisions are missing ([run](submission_evidence/use_case_2/run-20261215-221921-cb699d/summary.md)). The slow reader had not reached those notices before they expired. A stream only helps if retention is longer than the reader's delay plus recovery time; the cost is more storage.
 
-**Keys and partitions** (with B): changing `--event-key conversation` to `request` still passed ([run](submission_evidence/use_case_2/run-20261215-221922-61f911/summary.md)). With the conversation key, all revisions of one conversation stay in one partition and arrive in order (V1→V2→V3). With the request key they can arrive as V1→V3→V2, and only the memory reader's sequence check stops V2 from replacing V3. I keep the conversation key and the sequence check as two layers of protection. The cost is that a very busy conversation could make one partition hot.
+Keys and partitions (with B): changing `--event-key conversation` to `request` still passed ([run](submission_evidence/use_case_2/run-20261215-221922-61f911/summary.md)). With the conversation key, all revisions of one conversation stay in one partition and arrive in order (V1→V2→V3). With the request key they can arrive as V1→V3→V2, and only the memory reader's sequence check stops V2 from replacing V3. I keep the conversation key and the sequence check as two layers of protection. The cost is that a very busy conversation could make one partition hot.
 
-Delivery is not the same as processing: in every final run I checked that reader lag was 0 at 60 s and that the archive and memory contents were correct, not only that notices were published.
+A published notice does not mean it was processed, so in every final run I also checked that reader lag was 0 at 60 s and that the archive and memory contents were correct.
 
 ## 8. Recommendation and limitations
 
