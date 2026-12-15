@@ -165,8 +165,10 @@ Limitations:
 - The storage and broker are teaching simulations. An acknowledgment or a mode name is not a production guarantee.
 - The broker outage, DIRECT, request-stream and partition-key runs are single runs, not full matrices.
 
+When I would choose differently: if one conversation became very busy, the conversation key could make one partition hot. Then I would consider the request key and rely on the memory reader's sequence check to keep the newest revision.
+
 ## 9. Individual contribution and sources
 
-[To complete by the student.]
+I chose use case 2 for our group. I ran the final configuration matrix myself from the course checkout at commit 288d483 ([folder](submission_evidence/use_case_2/matrix-20261215-231234-934028)). All 16 schedules completed 60/60 with fresh revisions, and the archive, memory, timing and retry counts were the same as in the protected matrix in section 5, so the result is reproducible. The explanations in sections 2 to 8 are my reasoning about the saved results: retries and idempotency, why the slow history reader does not block the user, the majority write with SINGLE_LEADER, the ACK_ALL tradeoff, the protection order, sending requests directly, the outbox, retention, the event key and READ_OWN_WRITES.
 
-Sources: the course `final_project/README.md`, `use_cases/use_case_2.md`, `LAB_REFERENCE.md`, and the course readings on resilience (timeouts, retries and idempotency, circuit breakers) and on messaging and streaming. All evidence is in `submission_evidence/use_case_2/`.
+Sources: the course `final_project/README.md`, `use_cases/use_case_2.md`, and `LAB_REFERENCE.md`, including its resilience study guide (timeouts, retries and idempotency, circuit breakers) and its messaging and streaming section (retention, replay, keys and partitions). All evidence is in `submission_evidence/use_case_2/`.
