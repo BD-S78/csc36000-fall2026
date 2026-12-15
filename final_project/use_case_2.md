@@ -1,7 +1,7 @@
 # Individual report: use case 2 — AI writing assistant
 
 - Student name: Xinhang Yang
-- Group: [group name]
+- Group: Group 6
 - Repository checkout commit: 288d483 (course repository, branch `main`)
 - Final exam choice: 100-question multiple-choice quiz
 
