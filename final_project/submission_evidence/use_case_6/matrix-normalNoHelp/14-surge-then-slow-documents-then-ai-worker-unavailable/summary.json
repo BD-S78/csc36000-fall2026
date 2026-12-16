@@ -1,0 +1,182 @@
+{
+  "active_ai_worker_calls_at_stop": 0,
+  "case": 6,
+  "counts": {
+    "accepted_submissions": 63,
+    "ai_worker_completions": 63,
+    "ai_worker_starts": 63,
+    "completed": 63,
+    "dependency-error": 23,
+    "offered": 150,
+    "overloaded": 64,
+    "owner_n0": 18,
+    "owner_n1": 20,
+    "owner_n2": 25,
+    "peak_ai_worker_active": 4,
+    "runner_rejections": 64,
+    "submitted": 150,
+    "transport_attempts": 150
+  },
+  "exploratory": false,
+  "fault_order": [
+    "surge",
+    "slow-documents",
+    "ai-worker-unavailable"
+  ],
+  "latency": {
+    "note": "Caller outcomes, including failures; pending work is reported separately.",
+    "p50": 0.0,
+    "p95": 3.30357,
+    "samples": 150,
+    "unit": "simulated seconds"
+  },
+  "messaging": {
+    "counters": {
+      "notifications_updates": 63,
+      "peak_outbox": 0,
+      "processed": 63
+    },
+    "cursors": [],
+    "duplicate_usage_charges": 0,
+    "outbox_pending": 0,
+    "reader_lag": [
+      {
+        "partition": 0,
+        "pending_records": 0,
+        "reader": "notifications"
+      },
+      {
+        "partition": 1,
+        "pending_records": 0,
+        "reader": "notifications"
+      },
+      {
+        "partition": 2,
+        "pending_records": 0,
+        "reader": "notifications"
+      },
+      {
+        "partition": 0,
+        "pending_records": 0,
+        "reader": "execution"
+      },
+      {
+        "partition": 1,
+        "pending_records": 0,
+        "reader": "execution"
+      },
+      {
+        "partition": 2,
+        "pending_records": 0,
+        "reader": "execution"
+      }
+    ],
+    "retained_events": 0,
+    "state": {
+      "notifications": {
+        "case-6-0000-0:completed": "{\"conversation\": \"alpha-conversation-0\", \"data\": {\"reference\": \"\", \"submission\": 0}, \"event_id\": \"case-6-0000-0:completed\", \"kind\": \"answer\", \"occurred\": 0.3711308262255795, \"request_id\": \"case-6-0000-0\", \"schema\": 1, \"sequence\": 0, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0001-0:completed": "{\"conversation\": \"alpha-conversation-3\", \"data\": {\"reference\": \"\", \"submission\": 1}, \"event_id\": \"case-6-0001-0:completed\", \"kind\": \"answer\", \"occurred\": 0.6645297817010953, \"request_id\": \"case-6-0001-0\", \"schema\": 1, \"sequence\": 3, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0002-0:completed": "{\"conversation\": \"alpha-conversation-2\", \"data\": {\"reference\": \"\", \"submission\": 2}, \"event_id\": \"case-6-0002-0:completed\", \"kind\": \"answer\", \"occurred\": 0.9519160588485445, \"request_id\": \"case-6-0002-0\", \"schema\": 1, \"sequence\": 6, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0003-0:completed": "{\"conversation\": \"alpha-conversation-1\", \"data\": {\"reference\": \"\", \"submission\": 3}, \"event_id\": \"case-6-0003-0:completed\", \"kind\": \"answer\", \"occurred\": 1.2926998218681411, \"request_id\": \"case-6-0003-0\", \"schema\": 1, \"sequence\": 9, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0004-0:completed": "{\"conversation\": \"beta-conversation-0\", \"data\": {\"reference\": \"\", \"submission\": 4}, \"event_id\": \"case-6-0004-0:completed\", \"kind\": \"answer\", \"occurred\": 1.6306656078942836, \"request_id\": \"case-6-0004-0\", \"schema\": 1, \"sequence\": 12, \"telemetry\": {}, \"tenant\": \"beta\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0005-0:completed": "{\"conversation\": \"alpha-conversation-3\", \"data\": {\"reference\": \"\", \"submission\": 5}, \"event_id\": \"case-6-0005-0:completed\", \"kind\": \"answer\", \"occurred\": 2.0793459186106475, \"request_id\": \"case-6-0005-0\", \"schema\": 1, \"sequence\": 15, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0006-0:completed": "{\"conversation\": \"alpha-conversation-2\", \"data\": {\"reference\": \"\", \"submission\": 6}, \"event_id\": \"case-6-0006-0:completed\", \"kind\": \"answer\", \"occurred\": 2.416675714783009, \"request_id\": \"case-6-0006-0\", \"schema\": 1, \"sequence\": 18, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0007-0:completed": "{\"conversation\": \"beta-conversation-1\", \"data\": {\"reference\": \"\", \"submission\": 7}, \"event_id\": \"case-6-0007-0:completed\", \"kind\": \"answer\", \"occurred\": 2.653878633419768, \"request_id\": \"case-6-0007-0\", \"schema\": 1, \"sequence\": 21, \"telemetry\": {}, \"tenant\": \"beta\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0008-0:completed": "{\"conversation\": \"alpha-conversation-0\", \"data\": {\"reference\": \"\", \"submission\": 8}, \"event_id\": \"case-6-0008-0:completed\", \"kind\": \"answer\", \"occurred\": 2.989854122040937, \"request_id\": \"case-6-0008-0\", \"schema\": 1, \"sequence\": 24, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0009-0:completed": "{\"conversation\": \"alpha-conversation-3\", \"data\": {\"reference\": \"\", \"submission\": 9}, \"event_id\": \"case-6-0009-0:completed\", \"kind\": \"answer\", \"occurred\": 3.3614240229127454, \"request_id\": \"case-6-0009-0\", \"schema\": 1, \"sequence\": 27, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0010-0:completed": "{\"conversation\": \"alpha-conversation-2\", \"data\": {\"reference\": \"\", \"submission\": 10}, \"event_id\": \"case-6-0010-0:completed\", \"kind\": \"answer\", \"occurred\": 3.6900175585326718, \"request_id\": \"case-6-0010-0\", \"schema\": 1, \"sequence\": 30, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0011-0:completed": "{\"conversation\": \"alpha-conversation-1\", \"data\": {\"reference\": \"\", \"submission\": 11}, \"event_id\": \"case-6-0011-0:completed\", \"kind\": \"answer\", \"occurred\": 3.975500886461372, \"request_id\": \"case-6-0011-0\", \"schema\": 1, \"sequence\": 33, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0012-0:completed": "{\"conversation\": \"alpha-conversation-0\", \"data\": {\"reference\": \"\", \"submission\": 12}, \"event_id\": \"case-6-0012-0:completed\", \"kind\": \"answer\", \"occurred\": 4.323980603852751, \"request_id\": \"case-6-0012-0\", \"schema\": 1, \"sequence\": 36, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0013-0:completed": "{\"conversation\": \"alpha-conversation-3\", \"data\": {\"reference\": \"\", \"submission\": 13}, \"event_id\": \"case-6-0013-0:completed\", \"kind\": \"answer\", \"occurred\": 4.655300712894249, \"request_id\": \"case-6-0013-0\", \"schema\": 1, \"sequence\": 39, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0014-0:completed": "{\"conversation\": \"alpha-conversation-2\", \"data\": {\"reference\": \"\", \"submission\": 14}, \"event_id\": \"case-6-0014-0:completed\", \"kind\": \"answer\", \"occurred\": 4.980840178167768, \"request_id\": \"case-6-0014-0\", \"schema\": 1, \"sequence\": 42, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0015-0:completed": "{\"conversation\": \"alpha-conversation-1\", \"data\": {\"reference\": \"\", \"submission\": 15}, \"event_id\": \"case-6-0015-0:completed\", \"kind\": \"answer\", \"occurred\": 5.40251924938028, \"request_id\": \"case-6-0015-0\", \"schema\": 1, \"sequence\": 45, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0015-1:completed": "{\"conversation\": \"alpha-conversation-2\", \"data\": {\"reference\": \"\", \"submission\": 16}, \"event_id\": \"case-6-0015-1:completed\", \"kind\": \"answer\", \"occurred\": 5.40251924938028, \"request_id\": \"case-6-0015-1\", \"schema\": 1, \"sequence\": 46, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0015-2:completed": "{\"conversation\": \"alpha-conversation-3\", \"data\": {\"reference\": \"\", \"submission\": 17}, \"event_id\": \"case-6-0015-2:completed\", \"kind\": \"answer\", \"occurred\": 5.40251924938028, \"request_id\": \"case-6-0015-2\", \"schema\": 1, \"sequence\": 47, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0016-0:completed": "{\"conversation\": \"alpha-conversation-0\", \"data\": {\"reference\": \"\", \"submission\": 18}, \"event_id\": \"case-6-0016-0:completed\", \"kind\": \"answer\", \"occurred\": 5.750557811982294, \"request_id\": \"case-6-0016-0\", \"schema\": 1, \"sequence\": 48, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0017-0:completed": "{\"conversation\": \"alpha-conversation-3\", \"data\": {\"reference\": \"\", \"submission\": 21}, \"event_id\": \"case-6-0017-0:completed\", \"kind\": \"answer\", \"occurred\": 6.052666396805802, \"request_id\": \"case-6-0017-0\", \"schema\": 1, \"sequence\": 51, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0017-1:completed": "{\"conversation\": \"alpha-conversation-0\", \"data\": {\"reference\": \"\", \"submission\": 22}, \"event_id\": \"case-6-0017-1:completed\", \"kind\": \"answer\", \"occurred\": 6.052666396805802, \"request_id\": \"case-6-0017-1\", \"schema\": 1, \"sequence\": 52, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0017-2:completed": "{\"conversation\": \"alpha-conversation-1\", \"data\": {\"reference\": \"\", \"submission\": 23}, \"event_id\": \"case-6-0017-2:completed\", \"kind\": \"answer\", \"occurred\": 6.052666396805802, \"request_id\": \"case-6-0017-2\", \"schema\": 1, \"sequence\": 53, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0018-0:completed": "{\"conversation\": \"alpha-conversation-2\", \"data\": {\"reference\": \"\", \"submission\": 24}, \"event_id\": \"case-6-0018-0:completed\", \"kind\": \"answer\", \"occurred\": 6.2854890159866414, \"request_id\": \"case-6-0018-0\", \"schema\": 1, \"sequence\": 54, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0019-0:completed": "{\"conversation\": \"alpha-conversation-1\", \"data\": {\"reference\": \"\", \"submission\": 27}, \"event_id\": \"case-6-0019-0:completed\", \"kind\": \"answer\", \"occurred\": 6.693556964972167, \"request_id\": \"case-6-0019-0\", \"schema\": 1, \"sequence\": 57, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0019-1:completed": "{\"conversation\": \"alpha-conversation-2\", \"data\": {\"reference\": \"\", \"submission\": 28}, \"event_id\": \"case-6-0019-1:completed\", \"kind\": \"answer\", \"occurred\": 6.693556964972167, \"request_id\": \"case-6-0019-1\", \"schema\": 1, \"sequence\": 58, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0019-2:completed": "{\"conversation\": \"alpha-conversation-3\", \"data\": {\"reference\": \"\", \"submission\": 29}, \"event_id\": \"case-6-0019-2:completed\", \"kind\": \"answer\", \"occurred\": 6.693556964972167, \"request_id\": \"case-6-0019-2\", \"schema\": 1, \"sequence\": 59, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0020-0:completed": "{\"conversation\": \"alpha-conversation-0\", \"data\": {\"reference\": \"\", \"submission\": 30}, \"event_id\": \"case-6-0020-0:completed\", \"kind\": \"answer\", \"occurred\": 7.0440080179449795, \"request_id\": \"case-6-0020-0\", \"schema\": 1, \"sequence\": 60, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0021-0:completed": "{\"conversation\": \"alpha-conversation-3\", \"data\": {\"reference\": \"\", \"submission\": 33}, \"event_id\": \"case-6-0021-0:completed\", \"kind\": \"answer\", \"occurred\": 7.343868746382197, \"request_id\": \"case-6-0021-0\", \"schema\": 1, \"sequence\": 63, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0021-1:completed": "{\"conversation\": \"alpha-conversation-0\", \"data\": {\"reference\": \"\", \"submission\": 34}, \"event_id\": \"case-6-0021-1:completed\", \"kind\": \"answer\", \"occurred\": 7.343868746382197, \"request_id\": \"case-6-0021-1\", \"schema\": 1, \"sequence\": 64, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0021-2:completed": "{\"conversation\": \"alpha-conversation-1\", \"data\": {\"reference\": \"\", \"submission\": 35}, \"event_id\": \"case-6-0021-2:completed\", \"kind\": \"answer\", \"occurred\": 7.343868746382197, \"request_id\": \"case-6-0021-2\", \"schema\": 1, \"sequence\": 65, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0022-0:completed": "{\"conversation\": \"beta-conversation-2\", \"data\": {\"reference\": \"\", \"submission\": 36}, \"event_id\": \"case-6-0022-0:completed\", \"kind\": \"answer\", \"occurred\": 7.679707100572084, \"request_id\": \"case-6-0022-0\", \"schema\": 1, \"sequence\": 66, \"telemetry\": {}, \"tenant\": \"beta\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0023-0:completed": "{\"conversation\": \"alpha-conversation-1\", \"data\": {\"reference\": \"\", \"submission\": 39}, \"event_id\": \"case-6-0023-0:completed\", \"kind\": \"answer\", \"occurred\": 8.044875549649285, \"request_id\": \"case-6-0023-0\", \"schema\": 1, \"sequence\": 69, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0023-1:completed": "{\"conversation\": \"alpha-conversation-2\", \"data\": {\"reference\": \"\", \"submission\": 40}, \"event_id\": \"case-6-0023-1:completed\", \"kind\": \"answer\", \"occurred\": 8.044875549649285, \"request_id\": \"case-6-0023-1\", \"schema\": 1, \"sequence\": 70, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0023-2:completed": "{\"conversation\": \"alpha-conversation-3\", \"data\": {\"reference\": \"\", \"submission\": 41}, \"event_id\": \"case-6-0023-2:completed\", \"kind\": \"answer\", \"occurred\": 8.044875549649285, \"request_id\": \"case-6-0023-2\", \"schema\": 1, \"sequence\": 71, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0024-0:completed": "{\"conversation\": \"beta-conversation-0\", \"data\": {\"reference\": \"\", \"submission\": 42}, \"event_id\": \"case-6-0024-0:completed\", \"kind\": \"answer\", \"occurred\": 8.39506947012536, \"request_id\": \"case-6-0024-0\", \"schema\": 1, \"sequence\": 72, \"telemetry\": {}, \"tenant\": \"beta\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0025-0:completed": "{\"conversation\": \"alpha-conversation-3\", \"data\": {\"reference\": \"\", \"submission\": 45}, \"event_id\": \"case-6-0025-0:completed\", \"kind\": \"answer\", \"occurred\": 8.706944713557121, \"request_id\": \"case-6-0025-0\", \"schema\": 1, \"sequence\": 75, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0025-1:completed": "{\"conversation\": \"alpha-conversation-0\", \"data\": {\"reference\": \"\", \"submission\": 46}, \"event_id\": \"case-6-0025-1:completed\", \"kind\": \"answer\", \"occurred\": 8.706944713557121, \"request_id\": \"case-6-0025-1\", \"schema\": 1, \"sequence\": 76, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0025-2:completed": "{\"conversation\": \"alpha-conversation-1\", \"data\": {\"reference\": \"\", \"submission\": 47}, \"event_id\": \"case-6-0025-2:completed\", \"kind\": \"answer\", \"occurred\": 8.706944713557121, \"request_id\": \"case-6-0025-2\", \"schema\": 1, \"sequence\": 77, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0026-0:completed": "{\"conversation\": \"alpha-conversation-2\", \"data\": {\"reference\": \"\", \"submission\": 48}, \"event_id\": \"case-6-0026-0:completed\", \"kind\": \"answer\", \"occurred\": 8.970193439713583, \"request_id\": \"case-6-0026-0\", \"schema\": 1, \"sequence\": 78, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0027-0:completed": "{\"conversation\": \"alpha-conversation-1\", \"data\": {\"reference\": \"\", \"submission\": 51}, \"event_id\": \"case-6-0027-0:completed\", \"kind\": \"answer\", \"occurred\": 9.387552618386152, \"request_id\": \"case-6-0027-0\", \"schema\": 1, \"sequence\": 81, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0027-1:completed": "{\"conversation\": \"alpha-conversation-2\", \"data\": {\"reference\": \"\", \"submission\": 52}, \"event_id\": \"case-6-0027-1:completed\", \"kind\": \"answer\", \"occurred\": 9.387552618386152, \"request_id\": \"case-6-0027-1\", \"schema\": 1, \"sequence\": 82, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0027-2:completed": "{\"conversation\": \"alpha-conversation-3\", \"data\": {\"reference\": \"\", \"submission\": 53}, \"event_id\": \"case-6-0027-2:completed\", \"kind\": \"answer\", \"occurred\": 9.387552618386152, \"request_id\": \"case-6-0027-2\", \"schema\": 1, \"sequence\": 83, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0028-0:completed": "{\"conversation\": \"alpha-conversation-0\", \"data\": {\"reference\": \"\", \"submission\": 54}, \"event_id\": \"case-6-0028-0:completed\", \"kind\": \"answer\", \"occurred\": 9.668066291771986, \"request_id\": \"case-6-0028-0\", \"schema\": 1, \"sequence\": 84, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0029-0:completed": "{\"conversation\": \"alpha-conversation-3\", \"data\": {\"reference\": \"\", \"submission\": 57}, \"event_id\": \"case-6-0029-0:completed\", \"kind\": \"answer\", \"occurred\": 10.009552902799573, \"request_id\": \"case-6-0029-0\", \"schema\": 1, \"sequence\": 87, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0029-1:completed": "{\"conversation\": \"alpha-conversation-0\", \"data\": {\"reference\": \"\", \"submission\": 58}, \"event_id\": \"case-6-0029-1:completed\", \"kind\": \"answer\", \"occurred\": 10.009552902799573, \"request_id\": \"case-6-0029-1\", \"schema\": 1, \"sequence\": 88, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0029-2:completed": "{\"conversation\": \"alpha-conversation-1\", \"data\": {\"reference\": \"\", \"submission\": 59}, \"event_id\": \"case-6-0029-2:completed\", \"kind\": \"answer\", \"occurred\": 10.009552902799573, \"request_id\": \"case-6-0029-2\", \"schema\": 1, \"sequence\": 89, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0030-0:completed": "{\"conversation\": \"beta-conversation-2\", \"data\": {\"reference\": \"\", \"submission\": 60}, \"event_id\": \"case-6-0030-0:completed\", \"kind\": \"answer\", \"occurred\": 10.394699177297003, \"request_id\": \"case-6-0030-0\", \"schema\": 1, \"sequence\": 90, \"telemetry\": {}, \"tenant\": \"beta\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0031-0:completed": "{\"conversation\": \"alpha-conversation-1\", \"data\": {\"reference\": \"\", \"submission\": 63}, \"event_id\": \"case-6-0031-0:completed\", \"kind\": \"answer\", \"occurred\": 10.671474845742972, \"request_id\": \"case-6-0031-0\", \"schema\": 1, \"sequence\": 93, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0031-1:completed": "{\"conversation\": \"alpha-conversation-2\", \"data\": {\"reference\": \"\", \"submission\": 64}, \"event_id\": \"case-6-0031-1:completed\", \"kind\": \"answer\", \"occurred\": 10.671474845742972, \"request_id\": \"case-6-0031-1\", \"schema\": 1, \"sequence\": 94, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0031-2:completed": "{\"conversation\": \"alpha-conversation-3\", \"data\": {\"reference\": \"\", \"submission\": 65}, \"event_id\": \"case-6-0031-2:completed\", \"kind\": \"answer\", \"occurred\": 10.671474845742972, \"request_id\": \"case-6-0031-2\", \"schema\": 1, \"sequence\": 95, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0032-0:completed": "{\"conversation\": \"beta-conversation-0\", \"data\": {\"reference\": \"\", \"submission\": 66}, \"event_id\": \"case-6-0032-0:completed\", \"kind\": \"answer\", \"occurred\": 14.080749035221626, \"request_id\": \"case-6-0032-0\", \"schema\": 1, \"sequence\": 96, \"telemetry\": {}, \"tenant\": \"beta\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0033-0:completed": "{\"conversation\": \"alpha-conversation-3\", \"data\": {\"reference\": \"\", \"submission\": 69}, \"event_id\": \"case-6-0033-0:completed\", \"kind\": \"answer\", \"occurred\": 14.312473961354735, \"request_id\": \"case-6-0033-0\", \"schema\": 1, \"sequence\": 99, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0033-1:completed": "{\"conversation\": \"alpha-conversation-0\", \"data\": {\"reference\": \"\", \"submission\": 70}, \"event_id\": \"case-6-0033-1:completed\", \"kind\": \"answer\", \"occurred\": 14.312473961354735, \"request_id\": \"case-6-0033-1\", \"schema\": 1, \"sequence\": 100, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0033-2:completed": "{\"conversation\": \"alpha-conversation-1\", \"data\": {\"reference\": \"\", \"submission\": 71}, \"event_id\": \"case-6-0033-2:completed\", \"kind\": \"answer\", \"occurred\": 14.312473961354735, \"request_id\": \"case-6-0033-2\", \"schema\": 1, \"sequence\": 101, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0043-0:completed": "{\"conversation\": \"alpha-conversation-1\", \"data\": {\"reference\": \"\", \"submission\": 99}, \"event_id\": \"case-6-0043-0:completed\", \"kind\": \"answer\", \"occurred\": 17.634510423852454, \"request_id\": \"case-6-0043-0\", \"schema\": 1, \"sequence\": 129, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0043-1:completed": "{\"conversation\": \"alpha-conversation-2\", \"data\": {\"reference\": \"\", \"submission\": 100}, \"event_id\": \"case-6-0043-1:completed\", \"kind\": \"answer\", \"occurred\": 17.634510423852454, \"request_id\": \"case-6-0043-1\", \"schema\": 1, \"sequence\": 130, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0043-2:completed": "{\"conversation\": \"alpha-conversation-3\", \"data\": {\"reference\": \"\", \"submission\": 101}, \"event_id\": \"case-6-0043-2:completed\", \"kind\": \"answer\", \"occurred\": 17.634510423852454, \"request_id\": \"case-6-0043-2\", \"schema\": 1, \"sequence\": 131, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0044-0:completed": "{\"conversation\": \"alpha-conversation-0\", \"data\": {\"reference\": \"\", \"submission\": 102}, \"event_id\": \"case-6-0044-0:completed\", \"kind\": \"answer\", \"occurred\": 17.950236790799927, \"request_id\": \"case-6-0044-0\", \"schema\": 1, \"sequence\": 132, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0053-1:completed": "{\"conversation\": \"beta-conversation-0\", \"data\": {\"reference\": \"\", \"submission\": 130}, \"event_id\": \"case-6-0053-1:completed\", \"kind\": \"answer\", \"occurred\": 18.04413421669376, \"request_id\": \"case-6-0053-1\", \"schema\": 1, \"sequence\": 160, \"telemetry\": {}, \"tenant\": \"beta\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0054-0:completed": "{\"conversation\": \"alpha-conversation-2\", \"data\": {\"reference\": \"\", \"submission\": 132}, \"event_id\": \"case-6-0054-0:completed\", \"kind\": \"answer\", \"occurred\": 21.303385884834807, \"request_id\": \"case-6-0054-0\", \"schema\": 1, \"sequence\": 162, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0055-1:completed": "{\"conversation\": \"alpha-conversation-2\", \"data\": {\"reference\": \"\", \"submission\": 136}, \"event_id\": \"case-6-0055-1:completed\", \"kind\": \"answer\", \"occurred\": 18.722401018120678, \"request_id\": \"case-6-0055-1\", \"schema\": 1, \"sequence\": 166, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0057-1:completed": "{\"conversation\": \"beta-conversation-0\", \"data\": {\"reference\": \"\", \"submission\": 142}, \"event_id\": \"case-6-0057-1:completed\", \"kind\": \"answer\", \"occurred\": 19.392851001869992, \"request_id\": \"case-6-0057-1\", \"schema\": 1, \"sequence\": 172, \"telemetry\": {}, \"tenant\": \"beta\", \"text\": \"Study plan: room and tutor requested.\"}",
+        "case-6-0059-1:completed": "{\"conversation\": \"alpha-conversation-2\", \"data\": {\"reference\": \"\", \"submission\": 148}, \"event_id\": \"case-6-0059-1:completed\", \"kind\": \"answer\", \"occurred\": 19.950723887770458, \"request_id\": \"case-6-0059-1\", \"schema\": 1, \"sequence\": 178, \"telemetry\": {}, \"tenant\": \"alpha\", \"text\": \"Study plan: room and tutor requested.\"}"
+      }
+    },
+    "stored_results": 63,
+    "usage_charges": 0
+  },
+  "mitigation_order": [],
+  "pending_requests": 0,
+  "simulated_seconds": 60.0,
+  "tenant_counts": {
+    "alpha": {
+      "completed": 55,
+      "dependency-error": 17,
+      "offered": 124,
+      "overloaded": 52
+    },
+    "beta": {
+      "completed": 8,
+      "dependency-error": 6,
+      "offered": 26,
+      "overloaded": 12
+    }
+  },
+  "title": "AI study-session planner",
+  "week06": {
+    "keys": {
+      "n0": 126,
+      "n1": 122,
+      "n2": 122
+    },
+    "leaders": {
+      "n0": "n0",
+      "n1": "n0",
+      "n2": "n0"
+    },
+    "operations": 189,
+    "rpc_count": 1526,
+    "shared_labels": {
+      "n0": {},
+      "n1": {},
+      "n2": {}
+    }
+  }
+}

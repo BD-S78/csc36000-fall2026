@@ -4,7 +4,7 @@
 
 - Student name: Misael Perez Ramales
 - Group: Group 6
-- Repository checkout commit: [Commit used for your experiments]
+- Repository checkout commit: main
 - Final exam choice: Individual Presentation
 
 Presentations will be recorded for later evaluation.

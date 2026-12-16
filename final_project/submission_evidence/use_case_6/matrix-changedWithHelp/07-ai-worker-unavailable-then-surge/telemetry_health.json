@@ -1,0 +1,12 @@
+{
+  "schema_version": "distributed-ai-observability/2",
+  "rows_written": {
+    "events": 2036,
+    "spans": 1804,
+    "observations": 120
+  },
+  "dropped": 0,
+  "sdk_spans_exported": 1804,
+  "sampling": "full",
+  "export_completed": true
+}

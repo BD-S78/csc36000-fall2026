@@ -1,0 +1,100 @@
+{
+  "allowed_lateness": 5.0,
+  "attempt_timeout": 4.0,
+  "backoff": "exponential",
+  "breaker_cooldown": 2.0,
+  "breaker_threshold": 2,
+  "cancel_remote": true,
+  "case": {
+    "defaults": {
+      "atomic_commit": "SAGA",
+      "session_models": "MONOTONIC_READS"
+    },
+    "number": 6,
+    "question": "How can the service keep providing useful plans while only confirming bookings that are complete?",
+    "service_seconds": 0.35,
+    "situation": "You ask a campus assistant service to arrange a study session with a tutor and a room. Both reservations must be recorded before confirmation.",
+    "slug": "study-planner",
+    "suggested_faults": [
+      "slow-documents",
+      "ai-worker-unavailable",
+      "surge"
+    ],
+    "summary_fraction": 0.5,
+    "title": "AI study-session planner"
+  },
+  "command": "'/Users/misaelperez/Desktop/College Code/Fall 2026 Course/Test_36000/.venv-ai-lab/bin/python' final_project/distributed_ai_lab.py matrix --use-case 6 --requests 60 --duration 60s --event-use notifications --atomic-commit TWO_PC --problems slow-documents ai-worker-unavailable surge --mitigation degrade --mitigation deadline --mitigation bulkhead --mitigation retry --mitigation circuit-breaker --mitigation attempt-timeout --deadline 7s --attempt-timeout 4s --max-attempts 3 --backoff exponential --jitter on --retry-policy transient --cancel-remote on",
+  "compaction": false,
+  "consumers": 2,
+  "dead_letter": false,
+  "deadline": 7.0,
+  "duration": 60.0,
+  "event_key": "conversation",
+  "event_uses": [
+    "notifications"
+  ],
+  "exploratory": false,
+  "faults": [
+    {
+      "at": 5.0,
+      "name": "slow-documents"
+    },
+    {
+      "at": 10.0,
+      "name": "ai-worker-unavailable"
+    }
+  ],
+  "idempotent_consumers": false,
+  "inbox": false,
+  "instructor_commit": "2c7ff4f88ae95cc848e6f9f0c32e13fbe313ffb0",
+  "jitter": true,
+  "late_policy": "revise",
+  "max_attempts": 3,
+  "messaging": "DIRECT",
+  "messaging_use": "events",
+  "min_in_sync": 2,
+  "mitigations": [
+    "degrade",
+    "deadline",
+    "bulkhead",
+    "retry",
+    "circuit-breaker",
+    "attempt-timeout"
+  ],
+  "modes": {
+    "atomic_commit": "TWO_PC",
+    "conflicts": "APP_RECONCILE",
+    "leader_election": "RAFT_STYLE",
+    "leader_replication": "",
+    "partitioning": "HASH_MOD",
+    "processing_guarantees": "AT_LEAST_ONCE",
+    "replication": "STATE",
+    "request_routing": "FORWARD",
+    "resume": "LOG",
+    "session_models": "MONOTONIC_READS",
+    "write_completion": "ACK_QUORUM"
+  },
+  "outbox": false,
+  "partitions": 3,
+  "pending_limit": 200,
+  "producer_acks": "all",
+  "queue_limit": 20,
+  "rate": 3.0,
+  "rate_limit": 5.0,
+  "rate_policy": "token-bucket",
+  "recover_at": 25.0,
+  "replay": false,
+  "repository_commit": "2c7ff4f88ae95cc848e6f9f0c32e13fbe313ffb0",
+  "requests": 60,
+  "retention": 120.0,
+  "retry_policy": "transient",
+  "runner_capacity": 2,
+  "runners": 2,
+  "seed": 7,
+  "state_location": "local",
+  "state_recovery": "changelog",
+  "time_basis": "event",
+  "window_advance": 10.0,
+  "window_size": 10.0,
+  "workers": 4
+}
